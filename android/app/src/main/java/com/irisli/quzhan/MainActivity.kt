@@ -212,6 +212,11 @@ class MainActivity : ComponentActivity() {
     companion object {
         private const val BACK_SCRIPT = """
             (function () {
+              const scanPicker = document.getElementById('scanPickerBackdrop');
+              if (scanPicker && !scanPicker.hidden) {
+                document.getElementById('scanPickerCancel')?.click();
+                return 'handled';
+              }
               const settings = document.getElementById('settingsBackdrop');
               if (settings && !settings.hidden) {
                 document.getElementById('settingsCloseButton')?.click();

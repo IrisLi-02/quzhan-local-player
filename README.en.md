@@ -10,6 +10,8 @@ Quzhan does not upload music, connect to online catalogs, or require an account.
 > ![Quzhan player interface](docs/preview.png)
 >
 > ![Quzhan settings](docs/settings-preview.png)
+>
+> ![Quzhan desktop queue selection mode](docs/desktop-queue-select-preview.png)
 
 > Android preview:
 > ![Quzhan for Android player](docs/android-preview.png)
@@ -17,12 +19,17 @@ Quzhan does not upload music, connect to online catalogs, or require an account.
 > ![Quzhan for Android queue](docs/android-queue-preview.png)
 >
 > ![Quzhan for Android settings](docs/android-settings-preview.png)
+>
+> ![Quzhan for Android scan selection](docs/android-scan-selection-preview.png)
+>
+> ![Quzhan for Android import position setting](docs/android-import-position-preview.png)
 
 ## Core Features
 
 - Plays local audio formats supported by Chromium, including MP3, FLAC, M4A/AAC, WAV, OGG/OPUS, and WEBM.
 - Restores the play queue, current track, playback position, playback mode, default volume, and default speed after restarting.
-- Imports files from a file picker or by dragging files and whole folders into the queue. New tracks are appended in import order.
+- Imports files from a file picker or by dragging files and whole folders into the queue. New tracks can be placed at the top or bottom according to Settings.
+- The collapsible queue supports click-to-play, drag reordering, an explicit selection mode, batch top/bottom moves, and batch removal; Ctrl/Shift remain available as shortcuts.
 - Collapsible queue panel with single-click playback, long-press drag reordering, Ctrl multi-select, Shift range selection, move-to-top, move-to-bottom, and batch removal.
 - The queue automatically scrolls to the current track on track changes, with a Locate current track button in the queue header.
 - Sorts the queue by artist, song title using pinyin/letter order, reverse order, or the original import order.
@@ -46,11 +53,11 @@ Quzhan does not upload music, connect to online catalogs, or require an account.
 
 The Android port lives in [android/](android/README.md). It reuses the same interface, queue, lyrics, three-language support, themes, search and filters, sorting, playback modes, speed control, and spectrum through a Kotlin + WebView host. Android-specific code adds the system file picker, private app storage, background playback, and media notification controls.
 
-The Android build keeps multi-file import, one-tap MediaStore scanning, embedded lyrics and matching `.lrc` files, compressed and deduplicated cover art, custom backgrounds, queue location, reverse ordering, a touch-friendly selection mode, and playback restoration. Desktop-only features are omitted: the desktop lyrics overlay, tray and window-close behavior, Windows file associations, global shortcut recording, and installer options. Music is referenced through SAF or MediaStore rather than copied; app storage contains only queue state, compressed covers, and backgrounds. Large Android queues use viewport-based virtual rendering so only nearby rows exist in the DOM, and idle spectrum work is reduced.
+The Android build keeps multi-file import, embedded lyrics and matching `.lrc` files, compressed and deduplicated cover art, custom backgrounds, queue location, reverse ordering, an explicit selection mode, and playback restoration. MediaStore scanning first opens a candidate list with per-track checkboxes, Select all, and Invert selection; only confirmed tracks are imported. Settings can place new imports at the top or bottom of the queue. Desktop-only features are omitted: the desktop lyrics overlay, tray and window-close behavior, Windows file associations, global shortcut recording, and installer options. Music is referenced through SAF or MediaStore rather than copied; app storage contains only queue state, compressed covers, and backgrounds. Large Android queues use viewport-based virtual rendering so only nearby rows exist in the DOM, and idle spectrum work is reduced.
 
 Both desktop and Android Settings include Check for updates. Desktop downloads the new installer and replaces the installed build. Android downloads an APK, validates the package name, version, and signature, then hands it to the system for an in-place update. A normal update does not uninstall the old app, so the queue, settings, played marks, and source references are retained.
 
-Open `android/` in Android Studio, or configure the Android SDK and run `android\gradlew.bat assembleDebug`. The `0.6.1` release APK is signed and has been verified on an Android 15 emulator for import, playback, background playback, notification controls, seeking, and restart restoration. A physical-device acceptance pass is still recommended before public distribution.
+Open `android/` in Android Studio, or configure the Android SDK and run `android\gradlew.bat assembleDebug`. The `0.6.2` release APK is signed. A physical-device acceptance pass is still recommended before public distribution.
 
 ## What Makes It Different
 
@@ -84,9 +91,9 @@ Audio is streamed to Chromium from a temporary loopback-only local server. This 
 
 Check the repository's **Releases** page for:
 
-- `Quzhan-Setup-0.6.1-x64.exe` — installer
-- `Quzhan-Portable-0.6.1-x64.exe` — portable build
-- `Quzhan-Android-0.6.1.apk` — Android build
+- `Quzhan-Setup-0.6.2-x64.exe` — installer
+- `Quzhan-Portable-0.6.2-x64.exe` — portable build
+- `Quzhan-Android-0.6.2.apk` — Android build
 - `SHA256SUMS.txt` — release checksums
 
 The UI supports English, Simplified Chinese, and Traditional Chinese.
@@ -151,7 +158,7 @@ This is a personal project and the first complete desktop application I have dev
 
 - Author: Iris Li
 - Contact: IrisLi-02@outlook.com
-- Version: `0.6.1`
+- Version: `0.6.2`
 - Platform: Windows 10/11 x64
 
 ### AI Assistance Disclosure

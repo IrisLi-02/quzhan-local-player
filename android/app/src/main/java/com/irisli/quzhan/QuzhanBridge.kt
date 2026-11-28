@@ -100,6 +100,28 @@ class QuzhanBridge(
     }
 
     @JavascriptInterface
+    fun enrichTracks(tracksJson: String) {
+        val tracks = mutableListOf<Pair<String, String>>()
+        try {
+            val array = JSONArray(tracksJson)
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                val id = item.optString("id")
+                val path = item.optString("path")
+                if (id.isNotBlank() && path.isNotBlank()) tracks.add(id to path)
+            }
+        } catch (_: Exception) {
+            return
+        }
+        if (tracks.isEmpty()) return
+        executor.execute {
+            MediaImporter.enrichTracks(activity, tracks) { batch ->
+                deliverTrackMetadata(batch)
+            }
+        }
+    }
+
+    @JavascriptInterface
     fun scanLocalMusic(existingPathsJson: String) {
         val existing = mutableListOf<String>()
         try {
@@ -231,23 +253,6 @@ class QuzhanBridge(
         executor.execute {
             val result = MediaImporter.scanLocalMusic(activity, existing.toSet())
             deliverScan(result)
-            val items = try {
-                JSONObject(result).optJSONArray("items") ?: JSONArray()
-            } catch (_: Exception) {
-                JSONArray()
-            }
-            val tracks = mutableListOf<Pair<String, String>>()
-            for (index in 0 until items.length()) {
-                val item = items.optJSONObject(index) ?: continue
-                val id = item.optString("id")
-                val path = item.optString("path")
-                if (id.isNotBlank() && path.isNotBlank()) tracks.add(id to path)
-            }
-            if (tracks.isNotEmpty()) {
-                MediaImporter.enrichTracks(activity, tracks) { batch ->
-                    deliverTrackMetadata(batch)
-                }
-            }
         }
     }
 

@@ -10,6 +10,8 @@
 > ![曲栈界面](docs/preview.png)
 >
 > ![设置界面](docs/settings-preview.png)
+>
+> ![桌面端队列选择模式](docs/desktop-queue-select-preview.png)
 
 > Android 端预览：
 > ![曲栈 Android 播放界面](docs/android-preview.png)
@@ -17,13 +19,17 @@
 > ![曲栈 Android 队列](docs/android-queue-preview.png)
 >
 > ![曲栈 Android 设置](docs/android-settings-preview.png)
+>
+> ![曲栈 Android 扫描选择](docs/android-scan-selection-preview.png)
+>
+> ![曲栈 Android 新导入位置设置](docs/android-import-position-preview.png)
 
 ## 核心功能
 
 - 播放 MP3、FLAC、M4A/AAC、WAV、OGG/OPUS、WEBM 等 Chromium 支持的本地音频。
 - 播放队列、当前歌曲、播放进度、播放模式、默认音量与默认倍速在退出后保留。
-- 队列可从文件选择器导入，也可直接拖入文件或整个文件夹；新歌按导入顺序进入队尾。
-- 右侧可折叠队列支持单击切歌、长按拖动排序、Ctrl 多选、Shift 区间选择、移到队首/队尾、批量删除。
+- 队列可从文件选择器导入，也可直接拖入文件或整个文件夹；新歌可按设置进入队首或队尾。
+- 右侧可折叠队列支持单击切歌、长按拖动排序、独立“选择”模式、移到队首/队尾和批量删除；Ctrl/Shift 仍可作为快捷方式。
 - 每次切歌会自动把播放列表滚动到当前歌曲；队列标题栏提供“定位当前歌曲”按钮。
 - 队列顶部提供按歌手、按歌名拼音/字母首字母、倒序和恢复最初导入顺序四种排序方式。
 - 主界面支持封面、同步歌词、进度跳转、上一首/下一首、前后 10 秒、音量、倍速、顺序播放、一轮随机、单曲循环和选中歌曲循环。
@@ -46,11 +52,11 @@
 
 Android 移植工程位于 [android/](android/README.md)。它复用同一套界面、队列、歌词、三语、主题、搜索筛选、排序、播放模式、倍速和频谱实现，通过 Kotlin + WebView 接入 Android 文件选择、私有存储、后台播放和系统媒体通知。
 
-Android 版保留多选导入、系统媒体库一键扫描、内嵌歌词与同名 `.lrc`、封面压缩去重、自定义背景、队列定位、倒序排序和手机点选模式，一键恢复进度；移除桌面歌词、托盘与窗口关闭策略、Windows 文件关联、系统快捷键录制和安装器选项。音乐只保存 SAF / MediaStore 引用，不复制整首音频；应用数据只包含队列状态、压缩封面和背景。大歌单在 Android 上使用可视区域虚拟渲染，只创建屏幕附近的队列行，并降低空闲频谱开销。
+Android 版保留多选导入、内嵌歌词与同名 `.lrc`、封面压缩去重、自定义背景、队列定位、倒序排序和独立点选模式，一键恢复进度；系统媒体库扫描会先显示候选列表，支持逐首勾选、全选和反选，确认后才导入。设置可选择把新导入歌曲放到队首或队尾。音乐只保存 SAF / MediaStore 引用，不复制整首音频；应用数据只包含队列状态、压缩封面和背景。大歌单在 Android 上使用可视区域虚拟渲染，只创建屏幕附近的队列行，并降低空闲频谱开销。
 
 桌面和 Android 设置页均提供“检查更新”。桌面版下载新版安装包并覆盖当前安装；Android 下载 APK 后会校验包名、版本和签名，再交给系统覆盖安装。正常更新不会先卸载旧版，队列、设置、已听标记和引用路径会保留。
 
-使用 Android Studio 打开 `android/`，或在配置 Android SDK 后运行 `android\gradlew.bat assembleDebug`。`0.6.1` 已生成正式签名 APK，并在 Android 15 模拟器完成导入、播放、后台播放、通知控制、跳转和重启恢复验证；公开分发前仍建议补一轮实体机验收。
+使用 Android Studio 打开 `android/`，或在配置 Android SDK 后运行 `android\gradlew.bat assembleDebug`。`0.6.2` 已生成正式签名 APK；公开分发前仍建议补一轮实体机验收。
 
 ## 主要创新点
 
@@ -84,11 +90,11 @@ Android 版保留多选导入、系统媒体库一键扫描、内嵌歌词与同
 
 已发布版本和校验文件见 [GitHub Releases](https://github.com/IrisLi-02/quzhan-local-player/releases)。
 
-`0.6.1` 发布资产：
+`0.6.2` 发布资产：
 
-- `Quzhan-Setup-0.6.1-x64.exe`：Windows 安装版
-- `Quzhan-Portable-0.6.1-x64.exe`：Windows 便携版
-- `Quzhan-Android-0.6.1.apk`：Android 版
+- `Quzhan-Setup-0.6.2-x64.exe`：Windows 安装版
+- `Quzhan-Portable-0.6.2-x64.exe`：Windows 便携版
+- `Quzhan-Android-0.6.2.apk`：Android 版
 - `SHA256SUMS.txt`：发布文件校验和
 
 开发环境：
@@ -154,7 +160,7 @@ Windows 10/11 不允许普通应用静默修改默认文件关联。这是操作
 
 - 作者：Iris Li
 - 联系邮箱：IrisLi-02@outlook.com
-- 当前版本：`0.6.1`
+- 当前版本：`0.6.2`
 - 平台：Windows 10/11 x64
 
 ### AI 辅助说明

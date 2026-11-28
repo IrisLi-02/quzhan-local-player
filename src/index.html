@@ -184,7 +184,7 @@
             <span></span><span></span><span></span><span></span>
           </div>
           <div class="brand-name">曲栈</div>
-          <div class="app-version" id="appVersion">V 0.6.1</div>
+          <div class="app-version" id="appVersion">V 0.6.2</div>
           <div class="brand-edition">LOCAL / 01</div>
         </div>
         <div class="titlebar-center" id="titlebarCenter">把每一次聆听留在原处</div>
@@ -382,7 +382,7 @@
               <span>添加</span>
             </button>
             <button
-              class="queue-action selection-mode-toggle android-only"
+              class="queue-action selection-mode-toggle"
               id="selectionModeButton"
               type="button"
               title="选择歌曲"
@@ -713,6 +713,32 @@
         </div>
       </div>
 
+      <div class="scan-picker-backdrop" id="scanPickerBackdrop" hidden>
+        <section class="scan-picker-card" role="dialog" aria-modal="true" aria-labelledby="scanPickerTitle">
+          <header class="scan-picker-header">
+            <div>
+              <div class="eyebrow"><span></span> LOCAL LIBRARY</div>
+              <h2 id="scanPickerTitle">选择要导入的歌曲</h2>
+              <p id="scanPickerSummary">扫描结果不会自动加入队列。</p>
+            </div>
+            <button class="settings-close" id="scanPickerClose" type="button" aria-label="关闭">
+              <svg><use href="#i-close"></use></svg>
+            </button>
+          </header>
+          <div class="scan-picker-tools">
+            <button class="quiet-button" id="scanSelectAllButton" type="button">全选</button>
+            <button class="quiet-button" id="scanInvertButton" type="button">反选</button>
+            <button class="quiet-button" id="scanClearSelectionButton" type="button">清除选择</button>
+            <span id="scanPickerCount">已选择 0 首</span>
+          </div>
+          <div class="scan-picker-list" id="scanPickerList"></div>
+          <footer class="scan-picker-footer">
+            <button class="quiet-button" id="scanPickerCancel" type="button">取消</button>
+            <button class="accent-button" id="scanPickerImport" type="button">导入所选歌曲</button>
+          </footer>
+        </section>
+      </div>
+
       <div class="settings-backdrop" id="settingsBackdrop" hidden>
         <section class="settings-panel" id="settingsPanel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
           <header class="settings-header">
@@ -897,6 +923,17 @@
 
               <div class="setting-row">
                 <div class="setting-copy">
+                  <strong>新导入歌曲位置</strong>
+                  <small>批量导入或扫描确认后，新歌曲加入队列的位置</small>
+                </div>
+                <div class="settings-segmented" id="settingsImportPositionOptions">
+                  <button type="button" data-import-position="head">队首</button>
+                  <button type="button" data-import-position="tail">队尾</button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-copy">
                   <strong>默认倍速</strong>
                   <small>每次启动曲栈时使用的初始播放速度</small>
                 </div>
@@ -986,7 +1023,7 @@
                 </div>
               </div>
               <dl class="app-info-list">
-                <div><dt>版本</dt><dd id="settingsAppVersion">V 0.6.1</dd></div>
+                <div><dt>版本</dt><dd id="settingsAppVersion">V 0.6.2</dd></div>
                 <div><dt>作者</dt><dd>Iris Li</dd></div>
                 <div><dt>联系</dt><dd>IrisLi-02@outlook.com</dd></div>
                 <div><dt>技术</dt><dd id="settingsTech">Electron · Chromium · music-metadata</dd></div>

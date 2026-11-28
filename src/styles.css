@@ -1461,6 +1461,29 @@ svg .seek-number {
   font-size: 11px;
 }
 
+.selection-mode-toggle {
+  width: auto;
+  padding: 0 9px 0 7px;
+}
+
+.selection-mode-toggle span {
+  font-size: 10px;
+}
+
+.selection-mode-toggle.active {
+  background: rgba(var(--accent-rgb), 0.14);
+  color: var(--accent-soft);
+}
+
+.app-shell.mobile-selecting .drag-handle {
+  pointer-events: none;
+  opacity: 0.16;
+}
+
+.app-shell.mobile-selecting .queue-row {
+  cursor: pointer;
+}
+
 .queue-action:hover:not(:disabled) {
   background: rgba(240, 230, 216, 0.07);
   color: #e1dbd1;
@@ -2929,6 +2952,223 @@ svg .seek-number {
   background: rgba(4, 6, 9, 0.6);
   backdrop-filter: blur(9px);
   animation: fade-in 170ms ease;
+}
+
+.scan-picker-backdrop {
+  position: fixed;
+  z-index: 195;
+  inset: 0;
+  display: grid;
+  padding: 28px;
+  place-items: center;
+  background: rgba(4, 6, 9, 0.7);
+  backdrop-filter: blur(10px);
+  animation: fade-in 170ms ease;
+}
+
+.scan-picker-backdrop[hidden] {
+  display: none;
+}
+
+.scan-picker-card {
+  display: flex;
+  width: min(620px, calc(100vw - 48px));
+  height: min(720px, calc(100vh - 48px));
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(240, 230, 216, 0.13);
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 88% 0%, rgba(var(--accent-rgb), 0.1), transparent 30%),
+    linear-gradient(155deg, rgba(18, 25, 34, 0.99), rgba(9, 13, 19, 0.99));
+  box-shadow: 0 35px 100px rgba(0, 0, 0, 0.68);
+  animation: settings-in 240ms var(--ease-out);
+}
+
+.scan-picker-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 24px 25px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.scan-picker-header h2 {
+  margin: 10px 0 0;
+  color: #eee5d9;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 380;
+  letter-spacing: 0.04em;
+}
+
+.scan-picker-header p {
+  margin: 8px 0 0;
+  color: #747c7c;
+  font-size: 9px;
+  line-height: 1.6;
+}
+
+.scan-picker-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 25px;
+  border-bottom: 1px solid rgba(240, 230, 216, 0.055);
+  flex-wrap: wrap;
+}
+
+.scan-picker-tools .quiet-button {
+  height: 28px;
+  padding: 0 10px;
+}
+
+.scan-picker-tools span {
+  margin-left: auto;
+  color: var(--accent-soft);
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.scan-picker-list {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  align-content: start;
+  overflow-y: auto;
+  padding: 8px 17px 12px;
+  scrollbar-color: rgba(240, 230, 216, 0.14) transparent;
+  scrollbar-width: thin;
+}
+
+.scan-candidate-row {
+  display: grid;
+  grid-template-columns: 19px 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 11px;
+  min-height: 58px;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: #d8d1c6;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background 150ms ease;
+}
+
+.scan-candidate-row:hover {
+  border-color: rgba(240, 230, 216, 0.08);
+  background: rgba(240, 230, 216, 0.035);
+}
+
+.scan-candidate-row:has(input:checked) {
+  border-color: rgba(var(--accent-rgb), 0.14);
+  background: rgba(var(--accent-rgb), 0.055);
+}
+
+.scan-candidate-row input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.scan-candidate-check {
+  position: relative;
+  display: block;
+  width: 17px;
+  height: 17px;
+  border: 1px solid rgba(240, 230, 216, 0.24);
+  border-radius: 4px;
+  background: rgba(240, 230, 216, 0.03);
+}
+
+.scan-candidate-row input:checked + .scan-candidate-check {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.scan-candidate-row input:checked + .scan-candidate-check::after {
+  position: absolute;
+  top: 2px;
+  left: 5px;
+  width: 5px;
+  height: 9px;
+  border-right: 2px solid #10151b;
+  border-bottom: 2px solid #10151b;
+  content: "";
+  transform: rotate(42deg);
+}
+
+.scan-candidate-row input:focus-visible + .scan-candidate-check {
+  outline: 1px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.scan-candidate-cover {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  overflow: hidden;
+  place-items: center;
+  border: 1px solid rgba(240, 230, 216, 0.07);
+  border-radius: 5px;
+  background: rgba(240, 230, 216, 0.04);
+  color: #707878;
+}
+
+.scan-candidate-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.scan-candidate-cover svg {
+  width: 17px;
+  height: 17px;
+}
+
+.scan-candidate-copy {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.scan-candidate-copy strong,
+.scan-candidate-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scan-candidate-copy strong {
+  color: #ddd5c9;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.scan-candidate-copy small {
+  color: #697172;
+  font-size: 9px;
+}
+
+.scan-picker-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  padding: 15px 25px 20px;
+  border-top: 1px solid var(--line);
+}
+
+.scan-picker-footer .quiet-button,
+.scan-picker-footer .accent-button {
+  min-width: 108px;
+  height: 34px;
 }
 
 .settings-backdrop {

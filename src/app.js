@@ -98,6 +98,7 @@
     settingsRateOptions: $('#settingsRateOptions'),
     settingsVolumeSlider: $('#settingsVolumeSlider'),
     settingsVolumeValue: $('#settingsVolumeValue'),
+    settingsImportPositionOptions: $('#settingsImportPositionOptions'),
     settingsSpectrumToggle: $('#settingsSpectrumToggle'),
     settingsThemeOptions: $('#settingsThemeOptions'),
     settingsLanguageOptions: $('#settingsLanguageOptions'),
@@ -146,6 +147,16 @@
     confirmMessage: $('#confirmMessage'),
     confirmCancel: $('#confirmCancel'),
     confirmAccept: $('#confirmAccept'),
+    scanPickerBackdrop: $('#scanPickerBackdrop'),
+    scanPickerClose: $('#scanPickerClose'),
+    scanPickerCancel: $('#scanPickerCancel'),
+    scanPickerImport: $('#scanPickerImport'),
+    scanPickerList: $('#scanPickerList'),
+    scanPickerSummary: $('#scanPickerSummary'),
+    scanPickerCount: $('#scanPickerCount'),
+    scanSelectAllButton: $('#scanSelectAllButton'),
+    scanInvertButton: $('#scanInvertButton'),
+    scanClearSelectionButton: $('#scanClearSelectionButton'),
     spectrumStrip: $('#spectrumStrip'),
     spectrumCanvas: $('#spectrumCanvas'),
     spectrumStatus: $('#spectrumStatus'),
@@ -238,6 +249,7 @@
     settings: {
       defaultRate: 1,
       defaultVolume: 0.78,
+      importPosition: 'tail',
       spectrumEnabled: true,
       closeAction: 'ask',
       language: 'zh-CN',
@@ -260,7 +272,7 @@
 
   let state = { ...defaultState };
   let selectedIds = new Set();
-  let mobileSelectionMode = false;
+  let selectionMode = false;
   let selectionAnchorId = null;
   const QUEUE_ROW_HEIGHT = 58;
   const QUEUE_VIRTUAL_THRESHOLD = 120;
@@ -304,6 +316,9 @@
   let queuePlayedFilter = 'all';
   let shortcutRecording = null;
   let queueSearchTimer = null;
+  let scanCandidates = [];
+  let scanSelectedIds = new Set();
+  let scanSkippedCount = 0;
 
   const textCollator = new Intl.Collator(['zh-Hans-CN-u-co-pinyin', 'zh-CN'], {
     numeric: true,
@@ -439,13 +454,13 @@
       if (!state.queue.some((item) => item.id === id)) selectedIds.delete(id);
     }
     const count = selectedIds.size;
-    els.selectionStrip.classList.toggle('visible', count > 0 || mobileSelectionMode);
-    els.clearSelectionButton.textContent = mobileSelectionMode
+    els.selectionStrip.classList.toggle('visible', count > 0 || selectionMode);
+    els.clearSelectionButton.textContent = selectionMode
       ? t('退出选择')
       : t('取消选择');
-    els.selectionTip.textContent = api.platform === 'android'
+    els.selectionTip.textContent = selectionMode
       ? t('点按歌曲切换选中状态')
-      : t('Ctrl 点击多选 · Shift 选择区间');
+      : t('也可按住 Ctrl 点击多选');
     els.selectionCount.textContent = String(count);
     const disabled = count === 0;
     els.moveTopButton.disabled = disabled;
@@ -803,17 +818,16 @@
     renderSortOptions();
   }
 
-  function setMobileSelectionMode(force) {
-    if (api.platform !== 'android') return;
-    mobileSelectionMode = typeof force === 'boolean' ? force : !mobileSelectionMode;
-    els.appShell.classList.toggle('mobile-selecting', mobileSelectionMode);
-    els.selectionModeButton.classList.toggle('active', mobileSelectionMode);
-    els.selectionModeButton.title = mobileSelectionMode ? t('完成选择') : t('选择歌曲');
+  function setSelectionMode(force) {
+    selectionMode = typeof force === 'boolean' ? force : !selectionMode;
+    els.appShell.classList.toggle('mobile-selecting', selectionMode);
+    els.selectionModeButton.classList.toggle('active', selectionMode);
+    els.selectionModeButton.title = selectionMode ? t('完成选择') : t('选择歌曲');
     els.selectionModeButton.setAttribute('aria-label', els.selectionModeButton.title);
-    els.selectionModeButton.querySelector('span').textContent = mobileSelectionMode
+    els.selectionModeButton.querySelector('span').textContent = selectionMode
       ? t('完成')
       : t('选择');
-    if (!mobileSelectionMode) selectedIds.clear();
+    if (!selectionMode) selectedIds.clear();
     renderQueue({ keepScroll: true });
   }
 
@@ -971,6 +985,12 @@
     });
     $$('button', els.settingsLanguageOptions).forEach((button) => {
       button.classList.toggle('selected', button.dataset.language === settings.language);
+    });
+    $$('button', els.settingsImportPositionOptions).forEach((button) => {
+      button.classList.toggle(
+        'selected',
+        button.dataset.importPosition === settings.importPosition,
+      );
     });
     els.settingsVolumeSlider.value = String(volumePercent);
     els.settingsVolumeSlider.style.setProperty('--settings-volume', `${volumePercent}%`);
@@ -1988,7 +2008,7 @@
       });
       showToast(t('正在扫描本地音乐…'), { duration: 5200 });
       const result = await api.scanLocalMusic(state.queue.map((item) => item.path));
-      await handleImportResult(result);
+      openScanPicker(result);
     } catch (error) {
       showToast(t('扫描失败：{message}', {
         message: error.message || t('未知错误'),
@@ -1998,6 +2018,141 @@
       buttons.forEach((button) => {
         button.disabled = false;
       });
+    }
+  }
+
+  function renderScanPicker() {
+    const fragment = document.createDocumentFragment();
+    for (const item of scanCandidates) {
+      const row = document.createElement('label');
+      row.className = 'scan-candidate-row';
+      row.dataset.id = item.id;
+
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = scanSelectedIds.has(item.id);
+      checkbox.dataset.scanId = item.id;
+      checkbox.setAttribute('aria-label', item.title);
+
+      const checkmark = document.createElement('span');
+      checkmark.className = 'scan-candidate-check';
+
+      const cover = document.createElement('span');
+      cover.className = 'scan-candidate-cover';
+      const coverUrl = mediaUrl(item.coverPath);
+      if (coverUrl) {
+        const image = document.createElement('img');
+        image.alt = '';
+        image.src = coverUrl;
+        cover.appendChild(image);
+      } else {
+        const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        icon.innerHTML = '<use href="#i-note"></use>';
+        cover.appendChild(icon);
+      }
+
+      const copy = document.createElement('span');
+      copy.className = 'scan-candidate-copy';
+      const title = document.createElement('strong');
+      title.textContent = item.title || item.fileName || t('未命名歌曲');
+      const meta = document.createElement('small');
+      meta.textContent = [
+        item.artist || t('未知艺术家'),
+        item.album || '',
+        formatTime(Number(item.duration) || 0),
+      ].filter(Boolean).join(' · ');
+      copy.append(title, meta);
+      row.append(checkbox, checkmark, cover, copy);
+      fragment.appendChild(row);
+    }
+    els.scanPickerList.replaceChildren(fragment);
+    const selectedCount = scanSelectedIds.size;
+    els.scanPickerCount.textContent = t('已选择 {selected} / {total} 首', {
+      selected: selectedCount,
+      total: scanCandidates.length,
+    });
+    els.scanPickerImport.disabled = selectedCount === 0;
+    els.scanInvertButton.disabled = scanCandidates.length === 0;
+    els.scanClearSelectionButton.disabled = selectedCount === 0;
+    els.scanSelectAllButton.disabled =
+      scanCandidates.length === 0 || selectedCount === scanCandidates.length;
+  }
+
+  function openScanPicker(result) {
+    const existing = new Set(state.queue.map((item) => pathKey(item.path)));
+    scanCandidates = [];
+    for (const item of Array.isArray(result?.items) ? result.items : []) {
+      const key = pathKey(item?.path);
+      if (!key || existing.has(key)) continue;
+      existing.add(key);
+      scanCandidates.push(item);
+    }
+    scanSkippedCount = Math.max(0, Number(result?.skipped) || 0);
+    if (!scanCandidates.length) {
+      if (result?.errors?.length) {
+        const first = result.errors[0];
+        showToast(first.message || t('没有找到可导入的音频文件'), { error: true });
+      } else if (scanSkippedCount) {
+        showToast(t('扫描到的歌曲都已在队列中'), { duration: 3200 });
+      } else {
+        showToast(t('没有找到可导入的音频文件'));
+      }
+      return;
+    }
+
+    scanSelectedIds = new Set(scanCandidates.map((item) => item.id));
+    const skippedText = scanSkippedCount
+      ? t('已跳过 {count} 首队列中已有的歌曲。', { count: scanSkippedCount })
+      : '';
+    els.scanPickerSummary.textContent = t(
+      '找到 {count} 首可导入歌曲。勾选后点击“导入所选歌曲”。{skipped}',
+      { count: scanCandidates.length, skipped: skippedText },
+    );
+    renderScanPicker();
+    els.scanPickerList.scrollTop = 0;
+    els.scanPickerBackdrop.hidden = false;
+    els.scanPickerImport.focus({ preventScroll: true });
+  }
+
+  function closeScanPicker() {
+    els.scanPickerBackdrop.hidden = true;
+    scanCandidates = [];
+    scanSelectedIds = new Set();
+    scanSkippedCount = 0;
+    els.scanPickerList.replaceChildren();
+  }
+
+  function setScanSelection(mode) {
+    if (mode === 'all') {
+      scanSelectedIds = new Set(scanCandidates.map((item) => item.id));
+    } else if (mode === 'clear') {
+      scanSelectedIds.clear();
+    } else if (mode === 'invert') {
+      scanSelectedIds = new Set(
+        scanCandidates
+          .filter((item) => !scanSelectedIds.has(item.id))
+          .map((item) => item.id),
+      );
+    }
+    renderScanPicker();
+  }
+
+  async function importSelectedScanCandidates() {
+    const items = scanCandidates.filter((item) => scanSelectedIds.has(item.id));
+    if (!items.length) return;
+    const skipped = scanSkippedCount;
+    closeScanPicker();
+    importBusy = true;
+    try {
+      await handleImportResult({ items, errors: [], skipped });
+      if (api.platform === 'android' && typeof api.enrichTracks === 'function') {
+        api.enrichTracks(items.map((item) => ({
+          id: item.id,
+          path: item.path,
+        }))).catch(() => {});
+      }
+    } finally {
+      importBusy = false;
     }
   }
 
@@ -2061,7 +2216,10 @@
           item.importOrder = nextImportOrder++;
         }
       }
-      state.queue.push(...items);
+      const importPosition = state.settings.importPosition === 'head' ? 'head' : 'tail';
+      state.queue = importPosition === 'head'
+        ? [...items, ...state.queue]
+        : [...state.queue, ...items];
       if (currentSortMode) markQueueCustomOrder();
       if (!state.currentId) {
         state.currentId = items[0].id;
@@ -2070,7 +2228,10 @@
         renderQueue({ keepScroll: true });
       }
       scheduleSave(true);
-      showToast(t('已加入 {count} 首歌曲，自动排到队尾', { count: items.length }));
+      showToast(t('已加入 {count} 首歌曲，自动排到{position}', {
+        count: items.length,
+        position: t(importPosition === 'head' ? '队首' : '队尾'),
+      }));
     }
     if (result?.skipped) {
       showToast(t('已跳过 {count} 首已在队列中的歌曲', { count: result.skipped }));
@@ -2547,11 +2708,11 @@
     els.queueCollapseButton.addEventListener('click', () => toggleQueue(false));
     els.queueToggle.addEventListener('click', () => toggleQueue());
     els.titlebarQueueToggle.addEventListener('click', () => toggleQueue());
-    els.selectionModeButton.addEventListener('click', () => setMobileSelectionMode());
+    els.selectionModeButton.addEventListener('click', () => setSelectionMode());
     els.selectAllButton.addEventListener('click', selectAll);
     els.clearSelectionButton.addEventListener('click', () => {
-      if (api.platform === 'android' && mobileSelectionMode) {
-        setMobileSelectionMode(false);
+      if (selectionMode) {
+        setSelectionMode(false);
         return;
       }
       selectedIds.clear();
@@ -2745,6 +2906,19 @@
     $$('button', els.settingsLanguageOptions).forEach((button) => {
       button.addEventListener('click', () => applyLanguage(button.dataset.language));
     });
+    $$('button', els.settingsImportPositionOptions).forEach((button) => {
+      button.addEventListener('click', () => {
+        const importPosition = button.dataset.importPosition === 'head' ? 'head' : 'tail';
+        state.settings.importPosition = importPosition;
+        renderSettings();
+        scheduleSave(true);
+        showToast(t(
+          importPosition === 'head'
+            ? '新导入的歌曲将排到队首'
+            : '新导入的歌曲将排到队尾',
+        ));
+      });
+    });
     els.importBackgroundButton.addEventListener('click', async () => {
       els.importBackgroundButton.disabled = true;
       try {
@@ -2859,12 +3033,29 @@
       if (event.target === els.confirmDialog) closeConfirm();
     });
 
+    els.scanPickerClose.addEventListener('click', closeScanPicker);
+    els.scanPickerCancel.addEventListener('click', closeScanPicker);
+    els.scanPickerImport.addEventListener('click', importSelectedScanCandidates);
+    els.scanSelectAllButton.addEventListener('click', () => setScanSelection('all'));
+    els.scanInvertButton.addEventListener('click', () => setScanSelection('invert'));
+    els.scanClearSelectionButton.addEventListener('click', () => setScanSelection('clear'));
+    els.scanPickerList.addEventListener('change', (event) => {
+      const checkbox = event.target.closest('input[data-scan-id]');
+      if (!checkbox) return;
+      if (checkbox.checked) scanSelectedIds.add(checkbox.dataset.scanId);
+      else scanSelectedIds.delete(checkbox.dataset.scanId);
+      renderScanPicker();
+    });
+    els.scanPickerBackdrop.addEventListener('click', (event) => {
+      if (event.target === els.scanPickerBackdrop) closeScanPicker();
+    });
+
     els.queueList.addEventListener('click', (event) => {
       if (Date.now() < suppressClickUntil) return;
       const row = event.target.closest('.queue-row');
       if (!row) return;
       const id = row.dataset.id;
-      if (api.platform === 'android' && mobileSelectionMode) {
+      if (selectionMode) {
         toggleQueueSelection(id, 'toggle', event);
         return;
       }
@@ -2898,7 +3089,7 @@
 
     els.queueList.addEventListener('pointerdown', (event) => {
       if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      if (api.platform === 'android' && mobileSelectionMode) return;
+      if (selectionMode) return;
       const row = event.target.closest('.queue-row');
       if (!row) return;
       const onHandle = Boolean(event.target.closest('.drag-handle'));
@@ -3035,6 +3226,10 @@
         return;
       }
       if (event.key === 'Escape') {
+        if (!els.scanPickerBackdrop.hidden) {
+          closeScanPicker();
+          return;
+        }
         if (!els.closeDialog.hidden) {
           closeCloseDialog();
           return;
@@ -3327,6 +3522,8 @@
       .catch(() => {});
     state.settings.defaultRate = clamp(state.settings.defaultRate, 0.5, 2);
     state.settings.defaultVolume = clamp(state.settings.defaultVolume, 0, 1);
+    state.settings.importPosition =
+      state.settings.importPosition === 'head' ? 'head' : 'tail';
     if (!['en', 'zh-CN', 'zh-TW'].includes(state.settings.language)) {
       state.settings.language = 'zh-CN';
     }

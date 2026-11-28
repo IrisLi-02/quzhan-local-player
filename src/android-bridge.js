@@ -122,6 +122,10 @@
           JSON.stringify(Array.isArray(existingPaths) ? existingPaths : []),
         );
       }),
+    enrichTracks: (tracks) => {
+      native.enrichTracks(JSON.stringify(Array.isArray(tracks) ? tracks : []));
+      return Promise.resolve();
+    },
     getCoverPalette: (filePath) =>
       Promise.resolve(parseJson(native.getCoverPalette(String(filePath || '')), null)),
     getCoverArtwork: (filePath) =>

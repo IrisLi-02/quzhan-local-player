@@ -230,6 +230,7 @@ const DEFAULT_STATE = {
   settings: {
     defaultRate: 1,
     defaultVolume: 0.78,
+    importPosition: 'tail',
     spectrumEnabled: true,
     closeAction: 'ask',
     language: 'zh-CN',
@@ -461,6 +462,7 @@ function normalizeState(raw) {
         1,
         clampNumber(raw.volume, 0, 1, 0.78),
       ),
+      importPosition: rawSettings.importPosition === 'head' ? 'head' : 'tail',
       spectrumEnabled: rawSettings.spectrumEnabled !== false,
       closeAction: validCloseActions.has(rawSettings.closeAction)
         ? rawSettings.closeAction
@@ -1423,10 +1425,12 @@ function createMainWindow() {
             const queueResult = await mainWindow.webContents.executeJavaScript(`
               (async () => {
                 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+                document.getElementById('selectionModeButton').click();
+                await wait(80);
                 for (const index of [1, 2]) {
                   document
                     .querySelectorAll('.queue-row')[index]
-                    .dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }));
+                    .dispatchEvent(new MouseEvent('click', { bubbles: true }));
                   await wait(80);
                 }
                 document.getElementById('markPlayedButton').click();
@@ -1435,6 +1439,7 @@ function createMainWindow() {
                 return {
                   order: [...document.querySelectorAll('.row-title')].map((node) => node.textContent),
                   selection: document.getElementById('selectionCount').textContent,
+                  selectionMode: document.getElementById('selectionModeButton').classList.contains('active'),
                 };
               })();
             `);
@@ -1581,6 +1586,8 @@ function createMainWindow() {
                   version: document.getElementById('settingsAppVersion').textContent,
                   closeAction: [...document.querySelectorAll('#settingsCloseOptions button')]
                     .find((button) => button.classList.contains('selected'))?.dataset.closeAction,
+                  importPosition: [...document.querySelectorAll('#settingsImportPositionOptions button')]
+                    .find((button) => button.classList.contains('selected'))?.dataset.importPosition,
                 };
               })();
             `);
@@ -1593,6 +1600,7 @@ function createMainWindow() {
                 document.getElementById('settingsButton').click();
                 await wait(250);
                 document.querySelector('[data-settings-rate="1.25"]').click();
+                document.querySelector('[data-import-position="head"]').click();
                 const volume = document.getElementById('settingsVolumeSlider');
                 volume.value = '55';
                 volume.dispatchEvent(new Event('input', { bubbles: true }));
@@ -1608,6 +1616,8 @@ function createMainWindow() {
                   spectrumHidden: document.getElementById('appShell').classList.contains('spectrum-disabled'),
                   closeAction: [...document.querySelectorAll('#settingsCloseOptions button')]
                     .find((button) => button.classList.contains('selected'))?.dataset.closeAction,
+                  importPosition: [...document.querySelectorAll('#settingsImportPositionOptions button')]
+                    .find((button) => button.classList.contains('selected'))?.dataset.importPosition,
                 };
               })();
             `);

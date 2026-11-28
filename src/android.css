@@ -354,6 +354,27 @@ html.platform-android .settings-backdrop {
   padding: 0;
 }
 
+html.platform-android .scan-picker-backdrop {
+  padding: 0;
+}
+
+html.platform-android .scan-picker-card {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+}
+
+html.platform-android .scan-picker-header {
+  padding-top: max(20px, env(safe-area-inset-top));
+}
+
+html.platform-android .scan-picker-footer {
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+}
+
 html.platform-android .settings-panel {
   width: 100%;
   max-width: none;
